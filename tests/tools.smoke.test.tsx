@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import App from '../src/App';
-import { NAV, TOOLS } from '../src/lib/nav';
+import { HIDDEN_TITLES, NAV, TOOLS } from '../src/lib/nav';
 import { useFlow } from '../src/store';
 
 const TOOL_ROUTES = TOOLS.filter((t) => t.route.startsWith('/tools/'));
@@ -47,7 +47,7 @@ describe('tool host', () => {
       // The page heading must be the destination's own title, which proves the
       // router actually left the previous page rather than showing stale DOM.
       const path = tool.route.split('?')[0];
-      const label = NAV.find((n) => n.route === path)?.label ?? '';
+      const label = NAV.find((n) => n.route === path)?.label ?? HIDDEN_TITLES[path] ?? '';
       const text = document.body.textContent ?? '';
       if (!label || !text.includes(label)) failures.push(`${tool.route} (expected "${label}")`);
     }

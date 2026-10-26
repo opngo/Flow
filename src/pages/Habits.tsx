@@ -96,7 +96,7 @@ export default function Habits() {
               subtitle="One tap to check in — long press or right-click for more"
               right={<Btn size="sm" variant="ghost" icon="CheckCheck" onClick={() => open.forEach((h) => checkIn(h.id, dayKey(today), h.target.type === 'boolean' ? 1 : h.target.value))}>All done</Btn>}
             />
-            <div className="flex flex-wrap gap-2">
+            <div className="stagger-in flex flex-wrap gap-2">
               {open.map((h) => (
                 <button
                   key={h.id}
@@ -215,7 +215,7 @@ export default function Habits() {
                             aria-label={`${h.name} on ${format(d, 'MMM d')}`}
                             data-tip={`${h.name} · ${format(d, 'EEE d MMM')}${done ? ' · done' : log?.skipped ? ' · skipped' : ''}`}
                           >
-                            {done && <Icon name="Check" size={13} className="text-white" strokeWidth={3} />}
+                            {done && <Icon name="Check" size={13} className="checkin-pop text-white" strokeWidth={3} />}
                             {log?.skipped && <Icon name="Minus" size={12} className="text-faint" />}
                             {!done && !log && scheduled && <span className="h-1 w-1 rounded-full" style={{ background: `color-mix(in srgb, ${h.color} 50%, transparent)` }} />}
                           </button>
@@ -335,7 +335,7 @@ function HabitYearStrip() {
           partial
           cell={11}
           weekStart={weekStart}
-          color="var(--success)"
+          color="var(--accent)"
           emptyLabel="Nothing scheduled"
           formatTooltip={(date, value) => {
             const pct = Math.round(value * 100);
@@ -354,7 +354,7 @@ function HabitYearStrip() {
         <span>None</span>
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <span key={f} className="relative h-2.5 w-2.5 overflow-hidden rounded-[2.5px]" style={{ background: 'color-mix(in srgb, var(--text-faint) 20%, transparent)' }}>
-            {f > 0 && <span className="absolute inset-x-0 bottom-0" style={{ height: `${f * 100}%`, background: 'var(--success)' }} />}
+            {f > 0 && <span className="absolute inset-x-0 bottom-0" style={{ height: `${f * 100}%`, background: 'var(--accent)' }} />}
           </span>
         ))}
         <span>All done</span>
@@ -493,15 +493,15 @@ function CalendarView() {
       {/* The dots are small on purpose, so they come with their own key. */}
       <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-faint" data-tip="Each dot is one habit that was due that day">
         <span className="flex items-center gap-1.5">
-          <span className="h-[9px] w-[9px] rounded-full" style={{ background: 'var(--success)' }} />
+          <span className="h-[9px] w-[9px] rounded-full" style={{ background: 'var(--accent)' }} />
           done
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-[9px] w-[9px] rounded-full" style={{ boxShadow: 'inset 0 0 0 1.5px color-mix(in srgb, var(--success) 75%, transparent)' }} />
+          <span className="h-[9px] w-[9px] rounded-full" style={{ boxShadow: 'inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 75%, transparent)' }} />
           still open
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-[9px] w-[9px] rounded-full" style={{ boxShadow: 'inset 0 0 0 1.5px color-mix(in srgb, var(--success) 30%, transparent)' }} />
+          <span className="h-[9px] w-[9px] rounded-full" style={{ boxShadow: 'inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 30%, transparent)' }} />
           skipped
         </span>
         <span className="ml-auto">Click a dot to check that habit in · hover a dot for its name</span>

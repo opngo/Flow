@@ -58,7 +58,7 @@ export function CommandPalette() {
       { id: 'new-event', label: 'New event', hint: 'date and time', icon: 'CalendarDays', group: 'Create', keys: 'calendar schedule class lesson', run: open('/calendar?new=1') },
       { id: 'new-mark', label: 'New mark', hint: firstSubject ? firstSubject.name : 'needs a subject', icon: 'Percent', group: 'Create', keys: 'grade score result exam quiz', run: open(markRoute) },
       { id: 'new-goal', label: 'New goal', hint: 'target or streak', icon: 'Target', group: 'Create', keys: 'objective aim milestone', run: open('/goals?new=1') },
-      { id: 'new-timer', label: 'New timer', hint: 'countdown or stopwatch', icon: 'Hourglass', group: 'Create', keys: 'kitchen countdown tea break', run: open('/timers?new=1') },
+      { id: 'new-timer', label: 'New timer', hint: 'countdown or stopwatch, on Focus', icon: 'Hourglass', group: 'Create', keys: 'kitchen countdown tea break', run: open('/focus') },
       { id: 'new-card', label: 'New flashcard', hint: deckHint(db.decks), icon: 'Layers', group: 'Create', keys: 'deck study revision recall', run: open('/flashcards?new=1') },
     ];
 
@@ -85,7 +85,7 @@ export function CommandPalette() {
         { id: `timer-pause-${t.id}`, label: `Pause ${t.label}`, hint: 'running', icon: 'Pause', group: 'Timers', run: () => { flow.pauseTimer(t.id); closePalette(); } },
       ]),
       { id: 'timer-stop-all', label: 'Stop all running timers', icon: 'StopCircle', group: 'Timers', run: () => { running.forEach((t) => flow.finishTimer(t.id)); closePalette(); toast({ title: running.length ? `Stopped ${running.length} timer${running.length > 1 ? 's' : ''}` : 'Nothing was running' }); } },
-      { id: 'timer-open', label: 'Open the timers page', icon: 'Hourglass', group: 'Timers', run: open('/timers') },
+      { id: 'timer-open', label: 'Open timer tools', hint: 'interval, routines, tracker, timesheet', icon: 'Hourglass', group: 'Timers', run: open('/timers') },
       { id: 'timer-immersive', label: 'Open the full-screen clock', icon: 'Maximize', group: 'Timers', run: () => { useUI.getState().setImmersive(true); closePalette(); } },
     ];
 

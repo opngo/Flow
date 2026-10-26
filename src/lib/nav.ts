@@ -1,13 +1,23 @@
 export type NavItem = { id: string; label: string; icon: string; route: string; group: string; keywords?: string };
 
 /** Primary sidebar destinations. These are also the palette `/` pages. */
+/** Pages that are still reachable but no longer own a sidebar row. Timers is the
+ *  first of them: Focus absorbed the countdown and the stopwatch, while routines,
+ *  tracker and timesheet stayed on `/timers` along with every tool that
+ *  deep-links into `?tab=`. */
+export const HIDDEN_TITLES: Record<string, string> = { '/timers': 'Timers' };
+
 export const NAV: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'LayoutDashboard', route: '/', group: 'Main', keywords: 'home overview' },
   { id: 'todos', label: 'Todos', icon: 'CheckSquare', route: '/todos', group: 'Main', keywords: 'tasks list kanban board' },
   { id: 'habits', label: 'Habits', icon: 'Flame', route: '/habits', group: 'Main', keywords: 'streak weekly heatmap' },
   { id: 'goals', label: 'Goals', icon: 'Target', route: '/goals', group: 'Main', keywords: 'milestones progress' },
-  { id: 'focus', label: 'Focus', icon: 'Timer', route: '/focus', group: 'Time', keywords: 'pomodoro timer' },
-  { id: 'timers', label: 'Timers', icon: 'AlarmClock', route: '/timers', group: 'Time', keywords: 'stopwatch countdown interval exam' },
+  /* Timers live inside Focus now: a countdown, a stopwatch and the pomodoro are
+     the same intention, and splitting them across two rows made the sidebar ask
+     the user to choose before they knew what the difference was. The /timers
+     route still exists for the specialist views (routines, tracker, timesheet)
+     and for every tool that deep-links into it. */
+  { id: 'focus', label: 'Focus', icon: 'Timer', route: '/focus', group: 'Time', keywords: 'pomodoro timer countdown stopwatch interval exam' },
   { id: 'analytics', label: 'Analytics', icon: 'BarChart3', route: '/analytics', group: 'Time', keywords: 'heatmap study time stats' },
   { id: 'calendar', label: 'Calendar', icon: 'CalendarDays', route: '/calendar', group: 'Time', keywords: 'schedule events month week' },
   { id: 'grades', label: 'Grades', icon: 'GraduationCap', route: '/grades', group: 'Study', keywords: 'subjects marks gpa what-if' },
@@ -60,9 +70,9 @@ export const TOOLS: Tool[] = [
 
   /* Time and focus */
   t('focus', 'Pomodoro', 'Timer', 'Time', 'Focus blocks, breaks and profiles.', '/focus'),
-  t('timers', 'Multiple timers', 'AlarmClock', 'Time', 'Named countdowns running at once.', '/timers'),
-  t('countdown', 'Countdown', 'Hourglass', 'Time', 'A single big countdown.', '/timers?tab=countdown'),
-  t('stopwatch', 'Stopwatch with laps', 'Watch', 'Time', 'Lap splits and attach to task.', '/timers?tab=stopwatch'),
+  t('timers', 'Multiple timers', 'AlarmClock', 'Time', 'Named countdowns running at once.', '/timers?tab=interval'),
+  t('countdown', 'Countdown', 'Hourglass', 'Time', 'A single big countdown, next to the pomodoro.', '/focus'),
+  t('stopwatch', 'Stopwatch with laps', 'Watch', 'Time', 'Lap splits and attach to task.', '/focus'),
   t('interval', 'Interval / HIIT timer', 'Repeat', 'Time', 'Rounds and rest.', '/timers?tab=interval'),
   t('routines', 'Routine chains', 'Workflow', 'Time', 'Sequence timers back to back.', '/timers?tab=routines'),
   t('timetracker', 'Time tracker', 'Clock', 'Time', 'Start/stop with idle detection.', '/timers?tab=tracker'),

@@ -76,6 +76,18 @@ const migrations: Record<number, (db: Raw) => Raw> = {
       },
     };
   },
+  /* 8 folds Timers into Focus. The row is gone from the sidebar; anyone who had
+     customised their sidebar keeps everything else, including the position of
+     the rows around it. */
+  8: (db) => {
+    const settings = db.settings as Raw | undefined;
+    const sidebar = settings?.sidebar as Raw | undefined;
+    if (!sidebar || !Array.isArray(sidebar.items)) return db;
+    return {
+      ...db,
+      settings: { ...settings, sidebar: { ...sidebar, items: (sidebar.items as Raw[]).filter((i) => (i as { id?: string }).id !== 'timers') } },
+    };
+  },
   /* 7 repairs titles that swallowed their own command syntax. A line of only
      tokens (`{type:task}{when:tomorrow }`) used to be saved verbatim, so it
      showed up in the list and in every reminder as braces. Clean the titles

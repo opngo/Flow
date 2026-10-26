@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useClock } from '../hooks/useClock';
 import { format } from 'date-fns';
@@ -7,7 +7,7 @@ import { useFlow } from '../store';
 import { useUI } from '../ui';
 import {
   Badge, Btn, Chip, Field, Icon, IconBtn, Modal, Panel, ProgressRing, SectionHead, Segmented, Select,
-  Stat, TextArea, Toggle,
+  Stat, TextArea, TextInput, Toggle,
 } from '../components/ui';
 import { bucketSessions } from '../lib/analytics';
 import { minsToClock, minsToHM, cn } from '../lib/utils';
@@ -310,6 +310,8 @@ export default function Focus() {
         </div>
       </div>
 
+      <FocusTimers />
+
       <div className="grid gap-3 md:grid-cols-2">
         <Panel className="p-3">
           <SectionHead title="Today's sessions" subtitle="Logged automatically when a block completes" />
@@ -410,6 +412,168 @@ export default function Focus() {
           </Field>
         </div>
       </Modal>
+    </div>
+  );
+}
+
+/* Same names and minutes the old Timers tab shipped with, so a muscle memory
+   for "tea means three minutes" survives the move. */
+const QUICK_STARTS = [
+  { label: 'Tea', min: 3, icon: 'Coffee' },
+  { label: 'Laundry', min: 45, icon: 'Shirt' },
+  { label: 'Stretch', min: 5, icon: 'Activity' },
+  { label: 'Presentation', min: 10, icon: 'Presentation' },
+  { label: 'Power nap', min: 20, icon: 'Moon' },
+  { label: 'Oven', min: 25, icon: 'Flame' },
+];
+
+/**
+ * Timers, in the Focus page.
+ *
+ * A countdown and a pomodoro are the same intention, so they share a page: the
+ * sidebar row that used to separate them only asked the user to choose before
+ * they knew the difference. Everything a name-and-minutes timer needs is here —
+ * type the minutes, start it, see it tick, pause it, log it — and the
+ * specialist views (routines, tracker, timesheet) stay one link away.
+ */
+function FocusTimers() {
+  const db = useFlow((s) => s.db);
+  const flow = useFlow.getState();
+  const navigate = useNavigate();
+  const now = useClock();
+  const [mins, setMins] = useState('15');
+  const [label, setLabel] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const open = db.timers.filter((t) => !t.finished);
+  const runningCount = open.filter((t) => t.running).length;
+  const recent = Array.from(new Map(db.timers.filter((t) => t.finished).map((t) => [t.label, t])).values()).slice(0, 6);
+
+  const startCountdown = (m: number) => {
+    const value = Math.max(1, Math.min(600, Math.round(m)));
+    flow.startTimer({
+      kind: 'countdown',
+      label: label.trim() || `${value} minute timer`,
+      plannedMin: value,
+      endsAt: new Date(Date.now() + value * 60000).toISOString(),
+    });
+    setLabel('');
+  };
+
+  const startStopwatch = () => {
+    flow.startTimer({ kind: 'stopwatch', label: label.trim() || 'Stopwatch', plannedMin: 0 });
+    setLabel('');
+  };
+
+  const left = (t: (typeof open)[number]) => {
+    if (t.kind === 'stopwatch') {
+      return t.accumulatedMs + (t.running && t.startedAt ? now - new Date(t.startedAt).getTime() : 0);
+    }
+    const end = t.endsAt ? new Date(t.endsAt).getTime() : now;
+    return Math.max(0, end - now);
+  };
+
+  return (
+    <div className="grid gap-3 lg:grid-cols-[1fr_320px]">
+      <Panel className="p-3.5">
+        <SectionHead
+          title="Timers"
+          subtitle={runningCount ? `${runningCount} running` : 'A countdown, a stopwatch, or the pomodoro above'}
+          right={<Btn size="sm" variant="ghost" iconRight="ArrowRight" onClick={() => navigate('/timers')}>Routines, tracker, timesheet</Btn>}
+        />
+
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Minutes" className="w-[92px]">
+            <TextInput
+              ref={inputRef}
+              type="number"
+              min={1}
+              max={600}
+              value={mins}
+              onChange={(e) => setMins(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') startCountdown(Number(mins)); }}
+            />
+          </Field>
+          <Field label="Label (optional)" className="min-w-[160px] flex-1">
+            <TextInput value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Reading, tea, laundry" />
+          </Field>
+          <Btn variant="primary" icon="Play" onClick={() => startCountdown(Number(mins))}>Start countdown</Btn>
+          <Btn variant="soft" icon="Watch" onClick={startStopwatch}>Stopwatch</Btn>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {[5, 10, 15, 25, 45, 60].map((m) => (
+            <button key={m} onClick={() => startCountdown(m)}
+              className="focusable chip num hover:bg-s3"
+              data-tip={`Start a ${m} minute timer`}>{m} min</button>
+          ))}
+        </div>
+
+        <div className="mt-3 space-y-1.5">
+          {open.map((t) => {
+            const ms = left(t);
+            const pct = t.kind === 'stopwatch'
+              ? ((ms / 1000) % 60) / 60 * 100
+              : Math.min(100, Math.max(0, (1 - ms / Math.max(1, t.plannedMin * 60000)) * 100));
+            return (
+              <div key={t.id} className="flex items-center gap-2.5 rounded-[12px] bg-s1 px-2.5 py-2">
+                <ProgressRing value={pct} size={36} stroke={4} pace={t.running ? 1.05 : 0.35}
+                  easing={t.running ? 'linear' : 'easeOut'}
+                  color={t.kind === 'stopwatch' ? 'var(--success)' : 'var(--accent)'}>
+                  <Icon name={t.running ? 'Activity' : 'Pause'} size={11} className={t.running ? 'text-accent' : 'text-muted'} />
+                </ProgressRing>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[12.5px]">{t.label}</div>
+                  <div className="num text-[10.5px] text-faint">
+                    {t.kind === 'stopwatch' ? `${t.laps.length} laps` : `${t.plannedMin} min`}
+                  </div>
+                </div>
+                <span className="num text-[15px] font-semibold tabular-nums" style={{ color: t.running ? 'var(--text)' : 'var(--text-muted)' }}>
+                  {minsToClock(ms / 60000)}
+                </span>
+                {t.running
+                  ? <Btn size="sm" variant="soft" icon="Pause" onClick={() => flow.pauseTimer(t.id)}>Pause</Btn>
+                  : <Btn size="sm" variant="soft" icon="Play" onClick={() => flow.resumeTimer(t.id)}>Resume</Btn>}
+                {t.kind === 'stopwatch' && <IconBtn icon="Flag" label="Lap" onClick={() => flow.addLap(t.id)} />}
+                <Btn size="sm" variant="tonal" icon="Check" onClick={() => { flow.finishTimer(t.id); }}>Log</Btn>
+                <IconBtn icon="Trash2" label="Remove timer" onClick={() => flow.removeTimer(t.id)} />
+              </div>
+            );
+          })}
+          {!open.length && (
+            <button onClick={() => inputRef.current?.focus()}
+              className="focusable flex w-full items-center gap-2 rounded-[12px] px-2.5 py-2 text-left text-[11.5px] text-faint hover:bg-s1">
+              <Icon name="Hourglass" size={13} />
+              Nothing running — type minutes and start one, or pick a preset above.
+            </button>
+          )}
+        </div>
+      </Panel>
+
+      <Panel className="self-start p-3.5">
+        <SectionHead
+          title={recent.length ? 'Run it again' : 'Quick starts'}
+          subtitle={recent.length ? 'The timers you finished most recently' : 'The usual suspects, one click each'}
+        />
+        <div className="space-y-1">
+          {recent.map((t) => (
+            <button key={t.id} onClick={() => startCountdown(t.plannedMin || 5)}
+              className="focusable flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[12px] hover:bg-s1">
+              <Icon name="RotateCcw" size={12} className="text-faint" />
+              <span className="flex-1 truncate">{t.label}</span>
+              <span className="num text-[10.5px] text-faint">{t.plannedMin}m</span>
+            </button>
+          ))}
+          {!recent.length && QUICK_STARTS.map((q) => (
+            <button key={q.label} onClick={() => startCountdown(q.min)}
+              className="focusable flex w-full items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[12px] hover:bg-s1">
+              <Icon name={q.icon} size={12} className="text-faint" />
+              <span className="flex-1 truncate">{q.label}</span>
+              <span className="num text-[10.5px] text-faint">{q.min}m</span>
+            </button>
+          ))}
+        </div>
+      </Panel>
     </div>
   );
 }

@@ -138,6 +138,54 @@ config names.
 | every collection deleted | boots, 0 page errors |
 | unparseable JSON | seeds, 0 page errors |
 
+## [1.10.0] - 2026-10-26
+
+### Added
+
+- **A task leaves the list instead of blinking out of it.** Ticking a checkbox now runs a short
+  choreography on the row itself: the box fills green and pops, the tick lands with a small
+  overshoot, the title turns green, and a strike is *drawn* across it — left to right, 340 ms —
+  over a soft green wash of the whole row. Only after the line has finished drawing does the row
+  fade, lift 5 px and shrink by 1.5%, and the store is written at 760 ms, after the animation, so
+  the list cannot yank the row out from under the frame the user is watching. Measured with
+  `requestAnimationFrame`: opacity holds at `1` while the strike scales `0 → 0.73 → 0.97 → 1`
+  (0 / 86 / 186 / 286 ms), then fades `1 → 0.87 → 0.33 → 0.10 → 0.01` (386 / 486 / 586 / 686 ms)
+  and the row is gone by 880 ms. `evidence/x-complete-90.png`, `x-complete-340.png`,
+  `x-complete-560.png`, `x-complete-light.png`, `x-complete-reduced.png`.
+- **Timers lives inside Focus.** A countdown and a pomodoro are the same intention, and the sidebar
+  was asking the user to choose between them before they knew the difference. The Focus page now
+  carries the timers panel directly under the clock: type minutes, name it or not, start it, plus a
+  stopwatch and one-click chips for 5/10/15/25/45/60. Live rows show a ring, the remaining time, pause
+  / resume, laps, log and remove; the side panel offers the timers you finished most recently, or the
+  same six quick starts the old tab shipped with (tea 3, laundry 45, stretch 5, presentation 10,
+  power nap 20, oven 25) when nothing has been logged yet.
+
+### Changed
+
+- **The habit heatbar is the app's colour.** The year coverage grid and its legend used
+  `var(--success)` — a green that had nothing to do with the theme — so switching the accent to
+  violet left a green grid sitting under a violet page. The coverage grid, its legend, the week
+  markers and the analytics habit heatmaps now paint with `var(--accent)`; a habit's own colour
+  still marks its icon, its ring and its streak, which is where per-habit identity belongs.
+- **Motion is the default, not a per-component decision.** A 1.4% press response on anything
+  pressable, sidebar glyphs that lift under the pointer, lists that assemble on a 22 ms stagger
+  (todos, board columns, the completed log, today's habit chips), habit ticks that pop as they land,
+  and analytics bars that grow out of their axis. Every one of them is off under
+  `prefers-reduced-motion: reduce`, and completing a task under reduced motion skips the 760 ms wait
+  entirely — there is nothing to watch, so there is nothing to wait for.
+- **`/timers` survives as the long tail.** Interval rounds, routine chains, the tracker and the
+  timesheet stay where they were, reachable from the Focus panel and from the command bar. Old
+  deep links into `?tab=countdown` and `?tab=stopwatch` redirect to `/focus` rather than dropping the
+  user on an interval timer, and the catalog tiles for those two point at `/focus` directly.
+- **Schema 8.** A migration drops the `timers` row from a customised sidebar and leaves every other
+  row exactly where it was.
+
+### Gates
+
+`tsc --noEmit` clean · `vitest` **119/119** (12 files; +2 sidebar-migration tests) · `vite build`
+clean · dev and **production** route sweeps `{"bad":[],"errorCount":0}` with
+`/timers?tab=countdown → Focus`, `/timers?tab=routines → Timers`.
+
 ## [1.9.0] - 2026-10-25
 
 The timers tab counts, the app has a launch, and the packaged build actually starts.

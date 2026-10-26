@@ -763,6 +763,108 @@ html[data-reduce-motion='true'] .rail-glow { animation: none; }
   transition: fill 320ms linear, filter 320ms linear;
 }
 
+/* ------------------------------------------------------------ motion baseline */
+/* Anything that can be pressed gives a little under the finger. It is 1.4% —
+   enough to feel, not enough to see as a wobble. */
+.focusable { transition: transform 120ms cubic-bezier(0.22, 0.61, 0.36, 1), background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+.focusable:active:not(:disabled) { transform: scale(0.985); }
+
+/* Sidebar glyphs lift when their row is hovered, so the row answers before the
+   pointer has finished travelling. */
+.nav-glyph { transition: transform 180ms cubic-bezier(0.22, 0.61, 0.36, 1); }
+button:hover > .nav-glyph, button[aria-current='page'] > .nav-glyph { transform: scale(1.1); }
+
+/* Lists assemble instead of appearing: the first ten children each wait a
+   quarter of a row longer than the one above them. */
+.stagger-in > * { animation: row-in 260ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.stagger-in > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-in > *:nth-child(2) { animation-delay: 22ms; }
+.stagger-in > *:nth-child(3) { animation-delay: 44ms; }
+.stagger-in > *:nth-child(4) { animation-delay: 66ms; }
+.stagger-in > *:nth-child(5) { animation-delay: 88ms; }
+.stagger-in > *:nth-child(6) { animation-delay: 110ms; }
+.stagger-in > *:nth-child(7) { animation-delay: 128ms; }
+.stagger-in > *:nth-child(8) { animation-delay: 146ms; }
+.stagger-in > *:nth-child(9) { animation-delay: 162ms; }
+.stagger-in > *:nth-child(n + 10) { animation-delay: 176ms; }
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A habit tick lands with a small overshoot: the cell fills, the mark pops. */
+.checkin-pop { animation: checkin-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes checkin-pop {
+  0% { opacity: 0; transform: scale(0.2); }
+  60% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Bars grow out of their axis instead of being handed their length. */
+.bar-grow { transform-origin: left center; animation: bar-grow 520ms cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@keyframes bar-grow { from { transform: scaleX(0); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .focusable:active:not(:disabled) { transform: none; }
+  .stagger-in > * { animation: none; }
+  .bar-grow { animation: none; }
+  .checkin-pop { animation: none; }
+}
+
+/* ---------------------------------------------------------- finishing a task */
+/* The row is the reward: it goes green, a line draws through the title and the
+   row fades up out of the list. Timing lives here, the commit lives in
+   TaskRow, so the animation always finishes before the data changes. */
+.task-finishing {
+  background: color-mix(in srgb, var(--success) 15%, transparent) !important;
+  animation: task-finish 760ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+/* The row holds still while the strike is drawn across it — 340ms of the 760 —
+   and only then leaves. Fading during the draw made the title hard to read at
+   the exact moment the user was watching it. */
+@keyframes task-finish {
+  0%   { background-color: color-mix(in srgb, var(--success) 0%, transparent); opacity: 1; transform: none; }
+  18%  { background-color: color-mix(in srgb, var(--success) 18%, transparent); opacity: 1; transform: none; }
+  48%  { background-color: color-mix(in srgb, var(--success) 16%, transparent); opacity: 1; transform: none; }
+  100% { background-color: color-mix(in srgb, var(--success) 0%, transparent); opacity: 0; transform: translateY(-5px) scale(0.985); }
+}
+.task-titledone { color: color-mix(in srgb, var(--success) 62%, var(--text)) !important; }
+.task-finishing .task-titledone { animation: task-title-finish 760ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards; }
+@keyframes task-title-finish {
+  0%, 48% { opacity: 1; }
+  100% { opacity: 0.2; }
+}
+.task-strike {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 52%;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+.task-strike.is-drawing { animation: task-strike 340ms cubic-bezier(0.3, 0.9, 0.2, 1) forwards; }
+.task-strike.is-static { transform: scaleX(1); }
+@keyframes task-strike { to { transform: scaleX(1); } }
+
+/* The tick lands with a little weight behind it. */
+.check-pop { animation: check-pop 380ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes check-pop {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+.tick-in { animation: tick-in 260ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes tick-in { from { transform: scale(0.4) rotate(-18deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .task-finishing, .task-finishing .task-titledone, .task-strike.is-drawing, .check-pop, .tick-in { animation: none; }
+  .task-strike.is-drawing { transform: scaleX(1); }
+}
+
 /* A running timer breathes: the dot is the only thing on the card that moves on
    its own, which is what separates "counting" from "paused" at a glance. */
 .live-dot {

@@ -15,10 +15,11 @@ import { bucketSessions } from '../lib/analytics';
 import { download } from '../lib/platform';
 import { minsToClock, minsToHM, toCSV, cn } from '../lib/utils';
 
-type Tab = 'countdown' | 'stopwatch' | 'interval' | 'routines' | 'tracker' | 'timesheet';
+type Tab = 'interval' | 'routines' | 'tracker' | 'timesheet';
+/* The countdown and the stopwatch moved to Focus: they are one intention with
+   the pomodoro, and this page is now the long tail — rounds, chains, tracking
+   and the timesheet. `/timers?tab=countdown` still resolves, by redirect. */
 const TABS: Array<{ id: Tab; label: string; icon: string }> = [
-  { id: 'countdown', label: 'Countdown', icon: 'Hourglass' },
-  { id: 'stopwatch', label: 'Stopwatch', icon: 'Watch' },
   { id: 'interval', label: 'Interval', icon: 'Repeat' },
   { id: 'routines', label: 'Routines', icon: 'Workflow' },
   { id: 'tracker', label: 'Tracker', icon: 'Clock' },
@@ -37,11 +38,17 @@ const PRESETS = [
 export default function Timers() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const tab = (params.get('tab') as Tab) ?? 'countdown';
+  const requested = params.get('tab');
+  const tab = (TABS.some((t) => t.id === requested) ? requested : 'interval') as Tab;
   const setTab = (v: Tab) => { params.set('tab', v); setParams(params, { replace: true }); };
   const db = useFlow((s) => s.db);
   const flow = useFlow.getState();
   const timers = db.timers;
+  /* Old links — bookmarks, tool suggestions, the countdown tile in the catalog —
+     pointed at the tabs that now live on Focus. Send them there instead of
+     showing an interval timer and hoping the user notices. */
+  const movedToFocus = requested === 'countdown' || requested === 'stopwatch';
+  useEffect(() => { if (movedToFocus) navigate('/focus', { replace: true }); }, [movedToFocus, navigate]);
   const toast = useUI((s) => s.toast);
   const [newOpen, setNewOpen] = useState(false);
   const [label, setLabel] = useState('');
@@ -148,7 +155,7 @@ export default function Timers() {
       {tab === 'timesheet' ? <Timesheet /> : tab === 'tracker' ? <Tracker /> : tab === 'routines' ? <Routines /> : (
         <div className="grid gap-3 xl:grid-cols-[1fr_320px]">
         <div className="grid content-start gap-3 md:grid-cols-2">
-          {timers.filter((t) => (tab === 'stopwatch' ? t.kind === 'stopwatch' : tab === 'interval' ? t.kind === 'interval' : t.kind === 'countdown' || t.kind === 'exam'))
+          {timers.filter((t) => t.kind === 'interval' || t.kind === 'countdown' || t.kind === 'exam')
             .map((t, index) => {
               const elapsed = t.accumulatedMs + (t.startedAt && t.running ? now - new Date(t.startedAt).getTime() : 0);
               const remaining = t.kind === 'stopwatch'
@@ -228,7 +235,7 @@ export default function Timers() {
                 </Panel>
               );
             })}
-          {!timers.filter((t) => (tab === 'stopwatch' ? t.kind === 'stopwatch' : tab === 'interval' ? t.kind === 'interval' : t.kind === 'countdown' || t.kind === 'exam')).length && (
+          {!timers.filter((t) => t.kind === 'interval' || t.kind === 'countdown' || t.kind === 'exam').length && (
             <div className="md:col-span-2">
               {/* An empty tab is an invitation, not a notice: the space is filled
                   with what has actually run, each one a single click to restart. */}

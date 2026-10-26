@@ -350,7 +350,7 @@ export function Sidebar({ onPrefetch }: { onPrefetch?: (route: string) => void }
                     )}
                     style={active ? { background: 'var(--accent-soft)' } : undefined}
                   >
-                    <Icon name={item.icon} size={16} className={active ? 'text-accent' : ''} />
+                    <Icon name={item.icon} size={16} className={active ? 'nav-glyph text-accent' : 'nav-glyph'} />
                     {!iconOnly && <span className="flex-1 truncate text-left" data-label="nav">{item.label}</span>}
                     {badge > 0 && !iconOnly && (
                       <span data-label="meta" className="num flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px]" style={{ background: 'var(--accent)', color: '#fff' }}>{badge}</span>

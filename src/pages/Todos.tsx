@@ -405,7 +405,7 @@ function BoardView({ todos, onEdit }: { todos: Todo[]; onEdit: (t: Todo) => void
               <span className="label">{col.label}</span>
               <span className="num text-[11px] text-faint">{items.length}</span>
             </div>
-            <div className="space-y-1.5">
+            <div className="stagger-in space-y-1.5">
               <SortableContext items={items.map((t) => t.id)} strategy={verticalListSortingStrategy}>
                 {items.map((t) => (
                   <div key={t.id} className="rounded-[12px] bg-s2/70 p-2">
@@ -672,7 +672,7 @@ function DoneView({ todos, onEdit }: { todos: Todo[]; onEdit: (t: Todo) => void 
             <span className="label">{format(new Date(`${day}T12:00:00`), 'EEEE, MMM d')}</span>
             <span className="num text-[11px] text-faint">{items.length}</span>
           </div>
-          <div className="panel-flat p-1">
+          <div className="panel-flat stagger-in p-1">
             {items.map((t) => <TaskRow key={t.id} todo={t} onEdit={onEdit} />)}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { useNavigate } from 'react-router-dom';
 import { CSS } from '@dnd-kit/utilities';
@@ -10,21 +11,22 @@ import { PriorityFlag } from './TodoDialog';
 import { dueState, dueTint, fmtTime, minsToHM, relDay, cn } from '../lib/utils';
 import type { Todo } from '../lib/types';
 
-export function TaskCheckbox({ done, priority, onClick }: { done: boolean; priority: number; onClick: () => void }) {
+export function TaskCheckbox({ done, priority, onClick, pop }: { done: boolean; priority: number; onClick: () => void; pop?: boolean }) {
   return (
     <button
       onClick={onClick}
       aria-label={done ? 'Mark incomplete' : 'Complete task'}
-      className="focusable mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[6px] transition-colors"
+      className={cn('focusable mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[6px] transition-colors duration-200', pop && 'check-pop')}
       style={{
         // No drawn border: an unticked box is a soft tint that carries the
-        // priority colour, a ticked one is a solid accent fill.
+        // priority colour, a ticked one is a solid fill — green when the tick
+        // is the reward for finishing something just now, accent otherwise.
         background: done
-          ? 'var(--accent)'
+          ? (pop ? 'var(--success)' : 'var(--accent)')
           : `color-mix(in srgb, ${priority >= 3 ? 'var(--danger)' : priority === 2 ? 'var(--warning)' : 'var(--text-faint)'} ${priority > 0 ? 20 : 12}%, transparent)`,
       }}
     >
-      {done && <Icon name="Check" size={11} className="text-white" strokeWidth={3} />}
+      {done && <Icon name="Check" size={11} className={cn('text-white', pop && 'tick-in')} strokeWidth={3} />}
     </button>
   );
 }
@@ -45,15 +47,39 @@ export function TaskRow({ todo, onEdit, selected, onSelect, compact, showMeta = 
   const subject = db.subjects.find((s) => s.id === todo.subjectId);
   const project = db.projects.find((p) => p.id === todo.projectId);
   const done = todo.status === 'done';
+  /* Finishing a task is a moment, not a state flip: the row turns green, a line
+     draws through the title, and then the row itself leaves. The store is only
+     written at the end of that, so the list cannot pull the row out from under
+     the animation. */
+  const [finishing, setFinishing] = useState(false);
+  const finishTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (finishTimer.current) window.clearTimeout(finishTimer.current); }, []);
+
+  const complete = () => {
+    if (done) { toggleTodo(todo.id); return; }
+    if (finishing) return;
+    /* With motion turned down there is nothing to watch, so there is nothing to
+       wait for: the delay would only put a pause between the click and the
+       result. */
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { toggleTodo(todo.id); return; }
+    setFinishing(true);
+    finishTimer.current = window.setTimeout(() => {
+      toggleTodo(todo.id);
+      setFinishing(false);
+    }, 760);
+  };
   const state = done ? 'none' : dueState(todo.dueAt);
   const st = sortable(todo.id, draggable);
 
   const body = (
     <div
+      data-task-id={todo.id}
+      data-done={done || finishing ? 'true' : 'false'}
       className={cn(
         'group flex items-start gap-2.5 rounded-[12px] px-2.5 transition-colors',
         compact ? 'py-1.5' : 'py-2',
         selected ? 'bg-accentsoft' : 'row-hover',
+        finishing && 'task-finishing',
       )}
       onClick={(e) => { if (e.metaKey || e.ctrlKey) { onSelect?.(); } }}
       onContextMenu={(e) => openContextMenu(e, [
@@ -66,14 +92,27 @@ export function TaskRow({ todo, onEdit, selected, onSelect, compact, showMeta = 
         { label: 'Delete', icon: 'Trash2', danger: true, separator: true, onClick: () => deleteTodo(todo.id) },
       ], todo.title)}
     >
-      <TaskCheckbox done={done} priority={todo.priority} onClick={() => toggleTodo(todo.id)} />
+      <TaskCheckbox done={done || finishing} priority={todo.priority} onClick={complete} pop={finishing} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => onEdit(todo)}
-            className={cn('focusable truncate text-left text-[13.5px]', done ? 'text-faint line-through' : 'text-ink')}
+            className={cn(
+              'focusable relative truncate text-left text-[13.5px] transition-colors duration-300',
+              done ? 'text-faint' : 'text-ink',
+              (done || finishing) && 'task-titledone',
+            )}
           >
             {todo.title}
+            {/* The strike is its own element so it can be drawn across instead
+                of switching on: a `line-through` survives the fade and cannot
+                be timed. */}
+            {(done || finishing) && (
+              <span
+                aria-hidden
+                className={cn('task-strike', !finishing && 'is-static', finishing && 'is-drawing')}
+              />
+            )}
           </button>
           {todo.rrule && <Icon name="Repeat" size={11} className="shrink-0 text-faint" />}
           {todo.checklist.length > 0 && (

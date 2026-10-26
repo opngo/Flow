@@ -719,7 +719,7 @@ export const useFlow = create<FlowState>((set, get) => ({
     }
     if (t.habitId) get().checkIn(t.habitId, format(new Date(), 'yyyy-MM-dd'), actualMin, 'timer');
     get().patch('timers', id, { running: false, finished: true, endsAt: undefined, startedAt: nowISO(), accumulatedMs: actualMin * 60000 });
-    get().notify({ kind: 'timer', title: `${t.label} finished`, body: `${actualMin} min logged to your study time.`, route: '/timers' });
+    get().notify({ kind: 'timer', title: `${t.label} finished`, body: `${actualMin} min logged to your study time.`, route: '/focus' });
     get().logActivity('timer', `Timer "${t.label}" finished (${actualMin} min)`);
   },
   stopTimer(id) { get().finishTimer(id); },

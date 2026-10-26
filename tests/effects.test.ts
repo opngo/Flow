@@ -102,9 +102,32 @@ describe('noise', () => {
   });
 });
 
+describe('sidebar migration', () => {
+  it('drops the Timers row and keeps every other row in place', () => {
+    const db = migrate({
+      version: 7,
+      settings: {
+        sidebar: {
+          items: [
+            { id: 'dashboard', label: 'Home', icon: 'Home', route: '/', hidden: false, group: 'Main' },
+            { id: 'timers', label: 'Timers', icon: 'AlarmClock', route: '/timers', hidden: false, group: 'Main' },
+            { id: 'focus', label: 'Focus', icon: 'Timer', route: '/focus', hidden: false, group: 'Main' },
+          ],
+        },
+      },
+    });
+    expect(db.settings.sidebar.items.map((i) => i.id)).toEqual(['dashboard', 'focus']);
+  });
+
+  it('leaves a database without a sidebar alone', () => {
+    const db = migrate({ version: 7, settings: {} });
+    expect(db.settings.sidebar.items.length).toBeGreaterThan(0);
+  });
+});
+
 describe('settings migration to backdrop', () => {
   it('defaults the backdrop block and bumps the schema version', () => {
-    expect(SCHEMA_VERSION).toBe(7);
+    expect(SCHEMA_VERSION).toBe(8);
     const db = migrate({ version: 3, todos: [], decks: [], activity: [] });
     expect(db.settings.backdrop).toEqual({
       effect: 'none',

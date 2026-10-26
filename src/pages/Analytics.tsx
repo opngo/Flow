@@ -279,7 +279,7 @@ export default function Analytics() {
             <SectionHead title="Where the time goes" subtitle="Every filtered session, by subject" />
             <div className="mb-2 flex h-2 overflow-hidden rounded-full" style={{ background: 'var(--surface-2)' }}>
               {bySubject.rows.map((r) => (
-                <span key={r.id} style={{ width: `${(r.minutes / bySubject.total) * 100}%`, background: r.color }} />
+                <span key={r.id} className="bar-grow" style={{ width: `${(r.minutes / bySubject.total) * 100}%`, background: r.color }} />
               ))}
             </div>
             <div className="space-y-1">
@@ -394,7 +394,7 @@ function SubjectBreakdown({ bucket }: { bucket: ReturnType<typeof bucketSessions
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: subj?.color ?? 'var(--text-faint)' }} />
               <span className="w-32 truncate text-[12px]">{subj?.name ?? 'Unassigned'}</span>
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-s2">
-                <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(mins / total) * 100}%`, background: subj?.color ?? 'var(--text-faint)' }} />
+                <div className="bar-grow h-full rounded-full transition-[width] duration-500" style={{ width: `${(mins / total) * 100}%`, background: subj?.color ?? 'var(--text-faint)' }} />
               </div>
               <span className="num w-14 text-right text-[11px] text-muted">{Math.round((mins / total) * 100)}%</span>
               <span className="num w-14 text-right text-[11px]">{minsToHM(mins)}</span>
@@ -442,7 +442,10 @@ function HabitHeatmaps() {
               <span className="num ml-auto text-[10.5px] text-faint">{Object.values(map).filter(Boolean).length} days</span>
             </div>
             <div className="overflow-x-auto">
-              <Heatmap weeks={grid.weeks} values={map} thresholds={[1, 1, 1, 1]} cell={8} gap={2} color={h.color}
+              {/* One colour for every habit: the grid is read as "how much did I
+                  keep up", and seven different hues made it seven charts. The
+                  habit's own colour still marks its icon and its streak. */}
+              <Heatmap weeks={grid.weeks} values={map} thresholds={[1, 1, 1, 1]} cell={8} gap={2} color="var(--accent)"
                 showMonthLabels={false} showWeekdayLabels={false}
                 formatTooltip={(date, v) => <div>{format(new Date(`${date}T12:00:00`), 'MMM d')} — {v ? 'done' : 'missed'}</div>} />
             </div>
