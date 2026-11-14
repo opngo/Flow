@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAYER_4, EFFECTS, EFFECT_IDS, bayer4, dither, fbm2, getEffect, hash2, noise2 } from '../src/lib/effects';
+import { EFFECTS, EFFECT_IDS, LIVE_EFFECTS, controlsByGroup, defaultParams, getEffect, resolveParams } from '../src/lib/effects';
 import { DBSchema, SCHEMA_VERSION } from '../src/lib/types';
 import { migrate } from '../src/lib/repo';
 
@@ -14,126 +14,102 @@ describe('backdrop registry', () => {
     }
   });
 
-  it('ships with no effect enabled', () => {
+  it('ships with no effect enabled, and every other effect is a React Bits component', () => {
     expect(getEffect('none').id).toBe('none');
+    expect(LIVE_EFFECTS.map((e) => e.id)).toEqual(['crt-warp', 'dither', 'web-threads']);
+    for (const e of LIVE_EFFECTS) {
+      expect(e.engine).toBe('react-bits');
+      expect(e.controls.length).toBeGreaterThan(10);
+    }
   });
 
   it('falls back to none for unknown, empty or missing ids', () => {
     expect(getEffect('nieR').id).toBe('none');
     expect(getEffect('').id).toBe('none');
     expect(getEffect(undefined).id).toBe('none');
+    // the effects this version removed must not resurrect themselves
+    expect(getEffect('hyperspeed').id).toBe('none');
+    expect(getEffect('grain').id).toBe('none');
   });
 
-  it('only advertises the pixel slider for pixelated effects', () => {
-    for (const e of EFFECTS) {
-      if (e.usesPixel) expect(e.pixelated).toBe(true);
-    }
-  });
-});
-
-describe('dither maths', () => {
-  it('builds a normalised 4x4 Bayer matrix', () => {
-    expect(BAYER_4).toHaveLength(4);
-    for (const row of BAYER_4) {
-      expect(row).toHaveLength(4);
-      for (const v of row) {
-        expect(v).toBeGreaterThan(0);
-        expect(v).toBeLessThan(1);
-      }
-    }
-    expect(new Set(BAYER_4.flat()).size).toBe(16);
-  });
-
-  it('wraps coordinates in both directions', () => {
-    expect(bayer4(4, 4)).toBe(bayer4(0, 0));
-    expect(bayer4(-1, -1)).toBe(bayer4(3, 3));
-  });
-
-  it('keeps quantised values inside 0..1 and lands on a level boundary', () => {
-    for (let i = 0; i <= 40; i += 1) {
-      const v = i / 40;
-      for (let y = 0; y < 4; y += 1) {
-        for (let x = 0; x < 4; x += 1) {
-          const q = dither(v, x, y, 5);
-          expect(q).toBeGreaterThanOrEqual(0);
-          expect(q).toBeLessThanOrEqual(1);
-          // 4 steps between 5 levels, so every value is a multiple of 0.25
-          expect(Math.abs(q * 4 - Math.round(q * 4))).toBeLessThan(1e-9);
+  it('gives every control a unique key, a default of the right type and a range that contains it', () => {
+    for (const e of LIVE_EFFECTS) {
+      const keys = e.controls.map((c) => c.key);
+      expect(new Set(keys).size).toBe(keys.length);
+      for (const c of e.controls) {
+        expect(c.hint.length).toBeGreaterThan(0);
+        if (c.kind === 'slider') {
+          expect(Number.isFinite(c.default)).toBe(true);
+          expect(c.default).toBeGreaterThanOrEqual(c.min);
+          expect(c.default).toBeLessThanOrEqual(c.max);
+          expect(c.step).toBeGreaterThan(0);
         }
+        if (c.kind === 'toggle') expect(typeof c.default).toBe('boolean');
+        if (c.kind === 'color') expect(c.default).toMatch(/^(#[0-9a-f]{3,8}|transparent)$/i);
+        if (c.kind === 'select') expect(c.options.some((o) => o.value === c.default)).toBe(true);
+        if (c.kind === 'colors') expect(c.default.length).toBeLessThanOrEqual(c.max);
       }
-    }
-  });
-
-  it('dithers a mid tone into a mix of two levels rather than one flat value', () => {
-    const values = new Set<number>();
-    for (let y = 0; y < 4; y += 1) for (let x = 0; x < 4; x += 1) values.add(dither(0.6, x, y, 5));
-    expect(values.size).toBe(2);
-  });
-
-  it('clamps out-of-range input', () => {
-    expect(dither(-3, 0, 0)).toBe(0);
-    expect(dither(9, 0, 0)).toBe(1);
-  });
-});
-
-describe('noise', () => {
-  it('hashes deterministically into 0..1', () => {
-    expect(hash2(3, 9)).toBe(hash2(3, 9));
-    expect(hash2(3, 9)).not.toBe(hash2(9, 3));
-    for (let i = 0; i < 500; i += 1) {
-      const v = hash2(i, i * 7 + 1);
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThan(1);
-    }
-  });
-
-  it('interpolates smoothly between lattice points', () => {
-    const a = noise2(1.1, 2.1);
-    const b = noise2(1.11, 2.1);
-    expect(Math.abs(a - b)).toBeLessThan(0.06);
-  });
-
-  it('keeps fbm inside 0..1', () => {
-    for (let i = 0; i < 400; i += 1) {
-      const v = fbm2(i * 0.37, i * 0.11);
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThanOrEqual(1);
+      // every group that appears in the registry is reachable from the panel
+      const grouped = controlsByGroup(e.id).flatMap((g) => g.controls);
+      expect(grouped).toHaveLength(e.controls.length);
     }
   });
 });
 
-describe('sidebar migration', () => {
-  it('drops the Timers row and keeps every other row in place', () => {
-    const db = migrate({
-      version: 7,
-      settings: {
-        sidebar: {
-          items: [
-            { id: 'dashboard', label: 'Home', icon: 'Home', route: '/', hidden: false, group: 'Main' },
-            { id: 'timers', label: 'Timers', icon: 'AlarmClock', route: '/timers', hidden: false, group: 'Main' },
-            { id: 'focus', label: 'Focus', icon: 'Timer', route: '/focus', hidden: false, group: 'Main' },
-          ],
-        },
-      },
+describe('backdrop parameters', () => {
+  it('returns the published defaults for a fresh database', () => {
+    for (const e of LIVE_EFFECTS) {
+      const params = defaultParams(e.id);
+      expect(Object.keys(params)).toHaveLength(e.controls.length);
+      expect(resolveParams(e.id, undefined)).toEqual(params);
+    }
+  });
+
+  it('keeps stored values that are valid', () => {
+    const params = resolveParams('crt-warp', { speed: 1.2, mask: 'slot', mouseReact: false, color: '#00ff88' });
+    expect(params.speed).toBe(1.2);
+    expect(params.mask).toBe('slot');
+    expect(params.mouseReact).toBe(false);
+    expect(params.color).toBe('#00ff88');
+  });
+
+  it('replaces junk instead of passing it to a shader', () => {
+    const params = resolveParams('dither', {
+      waveSpeed: Number.NaN,
+      pixelSize: 999,
+      colorNum: 'lots',
+      ditherMode: 'not-a-mode',
+      waveColor: 'javascript:alert(1)',
+      clickRipple: 'yes',
     });
-    expect(db.settings.sidebar.items.map((i) => i.id)).toEqual(['dashboard', 'focus']);
+    expect(params.waveSpeed).toBe(0.08);
+    expect(params.pixelSize).toBe(8);
+    expect(params.colorNum).toBe(5);
+    expect(params.ditherMode).toBe('bayer');
+    expect(params.waveColor).toBe('#c9cede');
+    expect(params.clickRipple).toBe(true);
   });
 
-  it('leaves a database without a sidebar alone', () => {
-    const db = migrate({ version: 7, settings: {} });
-    expect(db.settings.sidebar.items.length).toBeGreaterThan(0);
+  it('clamps out-of-range numbers rather than dropping the user back to the default', () => {
+    expect(resolveParams('web-threads', { threadCount: 99 }).threadCount).toBe(24);
+    expect(resolveParams('web-threads', { threadCount: -3 }).threadCount).toBe(1);
+  });
+
+  it('refuses a one-colour palette but accepts a trimmed, capped multi-colour one', () => {
+    expect(resolveParams('dither', { palette: ['#fff'] }).palette).toEqual([]);
+    const many = resolveParams('dither', { palette: Array.from({ length: 20 }, (_, i) => `#00000${i % 10}`) }).palette as string[];
+    expect(many).toHaveLength(8);
   });
 });
 
 describe('settings migration to backdrop', () => {
   it('defaults the backdrop block and bumps the schema version', () => {
-    expect(SCHEMA_VERSION).toBe(8);
+    expect(SCHEMA_VERSION).toBe(9);
     const db = migrate({ version: 3, todos: [], decks: [], activity: [] });
     expect(db.settings.backdrop).toEqual({
       effect: 'none',
       intensity: 0.55,
-      speed: 1,
-      pixel: 4,
+      params: {},
       inFullscreen: true,
     });
     expect(db.version).toBe(SCHEMA_VERSION);
@@ -142,13 +118,35 @@ describe('settings migration to backdrop', () => {
   it('keeps a user-chosen effect through migration', () => {
     const db = migrate({ version: 3, settings: { backdrop: { effect: 'dither', intensity: 0.8, speed: 1.4, pixel: 6, inFullscreen: false } } });
     expect(db.settings.backdrop.effect).toBe('dither');
-    expect(db.settings.backdrop.pixel).toBe(6);
+    expect(db.settings.backdrop.intensity).toBe(0.8);
+    expect(db.settings.backdrop.inFullscreen).toBe(false);
+  });
+
+  it('maps the replaced effects onto their React Bits successors', () => {
+    const fromCrt = migrate({ version: 8, settings: { backdrop: { effect: 'crt', intensity: 0.6 } } });
+    expect(fromCrt.settings.backdrop.effect).toBe('crt-warp');
+    const fromDither = migrate({ version: 8, settings: { backdrop: { effect: 'dither' } } });
+    expect(fromDither.settings.backdrop.effect).toBe('dither');
+  });
+
+  it('turns the effects this version removed off rather than pretending', () => {
+    for (const gone of ['grid', 'aurora', 'hyperspeed', 'silk', 'grain']) {
+      expect(migrate({ version: 8, settings: { backdrop: { effect: gone } } }).settings.backdrop.effect).toBe('none');
+    }
+  });
+
+  it('drops the old global speed and pixel, which now live per effect', () => {
+    const db = migrate({ version: 8, settings: { backdrop: { effect: 'dither', speed: 2, pixel: 7 } } });
+    expect('speed' in db.settings.backdrop).toBe(false);
+    expect('pixel' in db.settings.backdrop).toBe(false);
+    expect(db.settings.backdrop.params).toEqual({});
   });
 
   it('accepts a partial backdrop block and fills the gaps', () => {
-    const parsed = DBSchema.parse({ settings: { backdrop: { effect: 'crt' } } });
-    expect(parsed.settings.backdrop.effect).toBe('crt');
+    const parsed = DBSchema.parse({ settings: { backdrop: { effect: 'crt-warp' } } });
+    expect(parsed.settings.backdrop.effect).toBe('crt-warp');
     expect(parsed.settings.backdrop.intensity).toBe(0.55);
+    expect(parsed.settings.backdrop.params).toEqual({});
   });
 });
 

@@ -214,7 +214,14 @@ function AppBody() {
             contrast no matter which effect is running. */}
         {!miniMode && <AppBackdrop />}
         <div className="relative z-[1] flex min-h-0 flex-1 flex-col"
-          style={backdrop !== 'none' ? { background: 'color-mix(in srgb, var(--surface) 82%, transparent)' } : undefined}>
+          /* The scrim over the effect is not a constant. A fixed 82% made the
+             layer all but invisible behind the panels; tying it to the layer's
+             own strength means the "strength" slider is the one dial that
+             decides how much of the effect reaches the page, and the panels stay
+             readable at every setting. */
+          style={backdrop !== 'none'
+            ? { background: `color-mix(in srgb, var(--surface) ${Math.round(100 - 44 * settings.backdrop.intensity)}%, transparent)` }
+            : undefined}>
         {miniMode ? (
           <MiniMode />
         ) : (

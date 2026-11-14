@@ -9,6 +9,11 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "skipLibCheck": true,
+    /* The three backdrop effects are vendored React Bits components, kept as
+       .jsx exactly as published so they can be diffed against upstream. They
+       are JavaScript by upstream choice; `checkJs` stays off so they are
+       included and imported without being re-typed here. */
+    "allowJs": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,

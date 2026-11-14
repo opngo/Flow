@@ -39,10 +39,10 @@ describe('settings repair', () => {
 
   it('keeps the readable fields of a group that is partly broken', () => {
     const repaired = repairSettings({
-      backdrop: { effect: 'aurora', intensity: 'very high', speed: 1.4 },
+      backdrop: { effect: 'web-threads', intensity: 'very high', params: { 'web-threads': { threadCount: 9 } } },
     });
-    expect(repaired.backdrop.effect).toBe('aurora');
-    expect(repaired.backdrop.speed).toBe(1.4);
+    expect(repaired.backdrop.effect).toBe('web-threads');
+    expect(repaired.backdrop.params['web-threads']).toEqual({ threadCount: 9 });
     // the impossible value falls back rather than poisoning the group
     expect(repaired.backdrop.intensity).toBeTypeOf('number');
   });

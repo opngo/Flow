@@ -138,6 +138,61 @@ config names.
 | every collection deleted | boots, 0 page errors |
 | unparseable JSON | seeds, 0 page errors |
 
+## [1.11.0] - 2026-10-26
+
+### Changed
+
+- **The backdrop is three real React Bits components now.** The seven hand-drawn canvas effects
+  (CRT wrap, ordered dither, dot grid, aurora, hyperspeed, silk, film grain) are gone, along with the
+  "pixel" and "smooth" labels the picker used to sort them by. In their place are the published
+  components from [reactbits.dev](https://reactbits.dev): **CRT Warp**, **Dither** and **Web
+  Threads**, vendored unmodified in `src/vendor/reactbits` (MIT + Commons Clause, see the README
+  there) and mounted by `components/Backdrop.tsx`. Nothing is re-implemented: the shaders, the
+  phosphor persistence, the trail/ripple pointer maths and the thread weaving are David Haz's code,
+  byte for byte.
+- **Every prop of every effect has a control.** `lib/effects.ts` is a registry of each component's
+  documented props — 30 for CRT warp (phosphor and tube colours, light mode, mask, mask strength,
+  scanlines and their count, brightness, levels, bloom and its spread, RGB shift, vignette, noise,
+  speed, pattern, wave amount/density, resolution, persistence, flicker, interference, curvature,
+  corners, warm-up, cursor magnet and its strength, change-on-click, pixel ratio, frame cap), 21 for
+  Dither (wave and background colours, pattern including Bayer 8×8/4×4/2×2, halftone, lines,
+  crosshatch and noise, a 2–8 colour palette, shades, pixel size, pattern scale, contrast,
+  brightness, speed, detail and its amount, freeze, resolve-in, cursor toggle/effect/radius/strength,
+  trail, click ripple, pixel ratio) and 29 for Web threads (up to six thread colours, core colour,
+  background, light mode, thread count, thickness, brightness, opacity, glow and falloff, grain,
+  end fade, speed, waves, spread, taper, height, pinch, pinch points, angle, depth, pulses, mirror,
+  shimmer, draw-in, cursor focus and its strength, pulse-on-click, pixel ratio). The panel groups
+  them Look / Motion / Interaction / Quality, with a hint under each, an accent shortcut on the
+  primary colour and a Reset to the published defaults.
+- **The layer strength is a real dial.** It fades the effect *and* opens the scrim over it
+  (`100 − 44 × strength` % opaque), where before a fixed 82% scrim buried the effect entirely.
+- **The effect no longer decides the app's frame rate.** These are full-screen fragment shaders: on
+  a GPU they cost about a millisecond, but on a software rasteriser the same shader measured **0–3
+  frames per second** for the whole window in this sandbox (61 fps with the layer off). The layer now
+  measures itself and steps down — half resolution below 24 fps, then it unmounts the canvas and
+  leaves the flat surface. On a software renderer (SwiftShader, llvmpipe, a blacklisted driver) it
+  does not start at all. The settings preview is exempt, so the effect can still be judged even where
+  it cannot run behind the whole app.
+
+### Added
+
+- Schema 9, with a migration: `crt` → `crt-warp`, `dither` stays, and the five effects that no
+  longer exist become `none` rather than silently rendering something else. The old global `speed`
+  and `pixel` settings are dropped — speed and pixel size now mean different things per effect, so
+  carrying a number across would be a lie. Per-effect values live in `backdrop.params[effectId]`.
+- The effect chunks are split and lazy: **CRT Warp 19.8 kB, Dither 16.6 kB, WebThreads 16.0 kB**
+  (6–7.5 kB gzipped each) load only when an effect is chosen. The entry chunk grew 8 kB
+  (221.8 → 229.8 kB) for the registry and the panel.
+
+### Gates
+
+`tsc --noEmit` clean · `vitest` **117/117** (18 effect tests, including a fuzz pass that proves a
+NaN, an out-of-range number, a bogus enum and a `javascript:` colour all fall back instead of
+reaching a shader) · `vite build` clean · dev and **production** 15-route sweeps
+`{"bad":[],"errorCount":0}` · all three effects render and animate in the preview (frame-to-frame
+pixel diff) — `evidence/x-bg-preview-crt.png`, `x-bg-preview-dither.png`,
+`x-bg-preview-threads.png`, `x-bg-app.png`.
+
 ## [1.10.1] - 2026-10-26
 
 ### Fixed

@@ -424,9 +424,11 @@ export const SettingsSchema = z.object({
      quiet and the user turns atmosphere on in Settings, Appearance. */
   backdrop: filled(z.object({
     effect: z.string().default('none'),
+    /** How present the whole layer is, on top of the effect's own brightness. */
     intensity: z.number().default(0.55),
-    speed: z.number().default(1),
-    pixel: z.number().default(4),
+    /** Per-effect values, keyed by effect id then by prop name. Validated against
+     *  the registry in lib/effects before it reaches a shader. */
+    params: z.record(z.string(), z.record(z.string(), z.unknown())).default({}),
     inFullscreen: z.boolean().default(true),
   })),
   typography: filled(z.object({
@@ -509,4 +511,4 @@ export type DB = z.infer<typeof DBSchema>;
 export type CollectionKey = 'categories' | 'todos' | 'habits' | 'habitLogs' | 'goals' | 'subjects' | 'marks'
   | 'focusSessions' | 'reminders' | 'notifications' | 'notes' | 'decks' | 'events' | 'mixes' | 'activity' | 'timers' | 'projects';
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;

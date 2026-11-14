@@ -142,13 +142,19 @@ outlines, tint-and-glow focus, Lucide only, Headless UI for every control), is i
 
 Appearance is a first-class feature, and every part of it is opt-in.
 
-- **Backdrop effects** — Settings → Appearance → Backdrop. Eight atmospheres behind
-  the interface: CRT wrap (scanlines, aperture grille, vignette, rolling band),
-  ordered dither, dot grid, aurora, hyperspeed, silk and film grain. Each has
-  intensity, speed and, where it applies, pixel size. The preview runs the real
-  renderer, so what you see is what you get. Effects pause when the window is
-  hidden, cap themselves at 24,000 buffer cells and 30 frames per second, and
-  render a single still frame when reduced motion is on.
+- **Backdrop effects** — Settings → Appearance → Backdrop. Three atmospheres behind
+  the interface: **CRT warp**, **Dither** and **Web threads** — [React
+  Bits](https://reactbits.dev) components by David Haz, vendored unmodified in
+  [`src/vendor/reactbits`](src/vendor/reactbits) and driven entirely through
+  their documented props. Every prop has a control in the panel (30 for CRT
+  warp, 21 for Dither, 29 for Web threads) — colours, brightness, geometry,
+  masks, trails, glow, cursor interaction, click behaviour, quality — plus a
+  layer-strength slider and a Reset. The preview runs the real component, so
+  what you see is what you get. The effect layer is loaded on demand, pauses
+  when the window is hidden, and measures its own frame rate: below 24 fps it
+  halves its resolution and then switches itself off rather than making the app
+  crawl. It also refuses to start at all on a software renderer. Reduced motion
+  renders a still frame.
 - **Immersive clock** — the titlebar button, the Focus page, the palette, or
   `Ctrl/Cmd+Shift+Enter`. Three clocks share one surface: Pomodoro, a plain
   countdown with a duration picker, and a stopwatch with hundredths and laps.

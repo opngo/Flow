@@ -76,6 +76,33 @@ const migrations: Record<number, (db: Raw) => Raw> = {
       },
     };
   },
+  /* 9 replaces the hand-drawn backdrop effects with the three React Bits
+     components. The old ids were a different implementation of a different
+     look, so there is no parameter to carry over: two ids map to their nearest
+     successor (`crt` → `crt-warp`, `dither` → `dither`) and the rest — dot
+     grid, aurora, hyperspeed, silk, grain — become `none`, which is the honest
+     answer when the effect the user picked no longer exists. `speed` and
+     `pixel` moved into each effect's own documented parameters. */
+  9: (db) => {
+    const settings = db.settings as Raw | undefined;
+    const backdrop = settings?.backdrop as Raw | undefined;
+    if (!backdrop) return db;
+    const RENAMED: Record<string, string> = { crt: 'crt-warp', 'crt-warp': 'crt-warp', dither: 'dither', 'web-threads': 'web-threads' };
+    const effect = RENAMED[String(backdrop.effect ?? 'none')] ?? 'none';
+    const params = (backdrop.params as Raw | undefined) ?? {};
+    return {
+      ...db,
+      settings: {
+        ...settings,
+        backdrop: {
+          effect,
+          intensity: typeof backdrop.intensity === 'number' ? backdrop.intensity : 0.55,
+          params,
+          inFullscreen: backdrop.inFullscreen !== false,
+        },
+      },
+    };
+  },
   /* 8 folds Timers into Focus. The row is gone from the sidebar; anyone who had
      customised their sidebar keeps everything else, including the position of
      the rows around it. */
