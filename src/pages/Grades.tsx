@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import {
-  Bar, BarChart, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip as RTooltip, XAxis, YAxis, CartesianGrid,
+  Bar, BarChart, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
+import { Tooltip, chartGridStroke, chartTick, tipProps } from '../components/Chart';
 import { useFlow } from '../store';
 import { useUI } from '../ui';
 import {
@@ -320,10 +321,10 @@ function SubjectDetail({ subject }: { subject: Subject }) {
             <div style={{ height: 220 }}>
               <ResponsiveContainer>
                 <LineChart data={trend.map((t) => ({ ...t, label: format(new Date(t.date), 'MMM d') }))}>
-                  <CartesianGrid stroke="var(--surface-3)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--text-faint)' }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[40, 100]} tick={{ fontSize: 10, fill: 'var(--text-faint)' }} axisLine={false} tickLine={false} width={28} />
-                  <RTooltip contentStyle={{ background: 'var(--surface-2)', border: 'none', borderRadius: 12, fontSize: 11 }} />
+                  <CartesianGrid stroke={chartGridStroke} strokeDasharray="2 4" vertical={false} />
+                  <XAxis dataKey="label" tick={chartTick} axisLine={false} tickLine={false} />
+                  <YAxis domain={[40, 100]} tick={chartTick} axisLine={false} tickLine={false} width={28} />
+                  <Tooltip {...tipProps({ cursor: 'line', unit: '%' })} />
                   <Line type="monotone" dataKey="pct" stroke={subject.color} strokeWidth={2} dot={{ r: 2.5, fill: subject.color }} />
                 </LineChart>
               </ResponsiveContainer>
@@ -337,7 +338,7 @@ function SubjectDetail({ subject }: { subject: Subject }) {
                   <Pie data={grade.breakdown} dataKey="weightPct" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
                     {grade.breakdown.map((b) => <Cell key={b.categoryId} fill={b.color} />)}
                   </Pie>
-                  <RTooltip contentStyle={{ background: 'var(--surface-2)', border: 'none', borderRadius: 12, fontSize: 11 }} />
+                  <Tooltip {...tipProps({ cursor: 'none', heading: 'Weight', unit: '%' })} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -354,10 +355,10 @@ function SubjectDetail({ subject }: { subject: Subject }) {
             <div style={{ height: 180 }}>
               <ResponsiveContainer>
                 <BarChart data={grade.breakdown.map((b) => ({ name: b.name, avg: b.avg ?? 0, color: b.color }))}>
-                  <CartesianGrid stroke="var(--surface-3)" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'var(--text-faint)' }} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: 'var(--text-faint)' }} axisLine={false} tickLine={false} width={28} />
-                  <RTooltip contentStyle={{ background: 'var(--surface-2)', border: 'none', borderRadius: 12, fontSize: 11 }} />
+                  <CartesianGrid stroke={chartGridStroke} strokeDasharray="2 4" vertical={false} />
+                  <XAxis dataKey="name" tick={chartTick} axisLine={false} tickLine={false} />
+                  <YAxis domain={[0, 100]} tick={chartTick} axisLine={false} tickLine={false} width={28} />
+                  <Tooltip {...tipProps({ cursor: 'bar', unit: '%' })} />
                   <Bar dataKey="avg" radius={[6, 6, 0, 0]}>
                     {grade.breakdown.map((b) => <Cell key={b.categoryId} fill={b.color} />)}
                   </Bar>
@@ -679,10 +680,10 @@ function CompareSubjects() {
         <div style={{ height: 260 }}>
           <ResponsiveContainer>
             <BarChart data={data}>
-              <CartesianGrid stroke="var(--surface-3)" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-faint)' }} axisLine={false} tickLine={false} />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: 'var(--text-faint)' }} axisLine={false} tickLine={false} width={28} />
-              <RTooltip contentStyle={{ background: 'var(--surface-2)', border: 'none', borderRadius: 12, fontSize: 11 }} />
+              <CartesianGrid stroke={chartGridStroke} strokeDasharray="2 4" vertical={false} />
+              <XAxis dataKey="name" tick={chartTick} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 100]} tick={chartTick} axisLine={false} tickLine={false} width={28} />
+              <Tooltip {...tipProps({ cursor: 'bar', unit: '%' })} />
               <Bar dataKey="pct" radius={[6, 6, 0, 0]}>
                 {data.map((d) => <Cell key={d.name} fill={d.color} />)}
               </Bar>
@@ -729,10 +730,10 @@ function TrendsView() {
         <div style={{ height: 300 }}>
           <ResponsiveContainer>
             <LineChart data={data}>
-              <CartesianGrid stroke="var(--surface-3)" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--text-faint)' }} axisLine={false} tickLine={false} />
-              <YAxis domain={[40, 100]} tick={{ fontSize: 10, fill: 'var(--text-faint)' }} axisLine={false} tickLine={false} width={28} />
-              <RTooltip contentStyle={{ background: 'var(--surface-2)', border: 'none', borderRadius: 12, fontSize: 11 }} />
+              <CartesianGrid stroke={chartGridStroke} strokeDasharray="2 4" vertical={false} />
+              <XAxis dataKey="label" tick={chartTick} axisLine={false} tickLine={false} />
+              <YAxis domain={[40, 100]} tick={chartTick} axisLine={false} tickLine={false} width={28} />
+              <Tooltip {...tipProps({ cursor: 'line', unit: '%' })} />
               {db.subjects.map((s) => (
                 <Line key={s.id} type="monotone" dataKey={s.id} name={s.name} stroke={s.color} strokeWidth={2} connectNulls dot={false} />
               ))}

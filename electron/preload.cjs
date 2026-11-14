@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('flow', {
     else ipcRenderer.send('flow:window', action);
   },
   behavior: (behavior) => ipcRenderer.send('flow:behavior', behavior),
+  mini: (on, pin) => ipcRenderer.send('flow:mini', on, pin),
   notify: (payload) => ipcRenderer.send('flow:notify', payload),
   schedule: (json) => ipcRenderer.send('flow:schedule', json),
   tray: (state) => ipcRenderer.send('flow:tray', state),

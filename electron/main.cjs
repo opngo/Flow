@@ -2,7 +2,7 @@
  * All disk, tray, notification, global-shortcut and timer-authority logic lives here.
  * The renderer is untouchable: contextIsolation on, nodeIntegration off, narrow preload bridge.
  */
-const { app, BrowserWindow, ipcMain, Tray, Menu, Notification, globalShortcut, powerMonitor, nativeImage, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, Menu, Notification, globalShortcut, powerMonitor, nativeImage, shell, dialog, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -327,7 +327,39 @@ ipcMain.on('flow:window', (_e, action) => {
   if (action === 'close') mainWindow.close();
 });
 
-ipcMain.on('flow:pin', (_e, value) => mainWindow?.setAlwaysOnTop(!!value));
+ipcMain.on('flow:pin', (_e, value) => mainWindow?.setAlwaysOnTop(!!value, 'screen-saver'));
+
+/* Mini mode is a window shape, not a page: the clock becomes a small
+ * always-on-top card that can sit in the corner of the screen while the user
+ * works somewhere else. The window has a 940x620 minimum so the main shell can
+ * never be dragged down to an unusable size — that minimum has to come off for
+ * the duration, and go back on when the shell returns. The pre-mini bounds are
+ * remembered here rather than in the renderer, because the renderer cannot see
+ * the window. */
+let shellBounds = null;
+ipcMain.on('flow:mini', (_e, on, pin) => {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (on) {
+    if (!shellBounds) shellBounds = mainWindow.getNormalBounds();
+    mainWindow.setMinimumSize(240, 150);
+    mainWindow.setResizable(false);
+    mainWindow.setAlwaysOnTop(!!pin, 'screen-saver');
+    mainWindow.setSize(268, 176, true);
+    mainWindow.setPosition(
+      Math.round(screen.getPrimaryDisplay().workArea.x + screen.getPrimaryDisplay().workArea.width - 300),
+      Math.round(screen.getPrimaryDisplay().workArea.y + 40),
+      true,
+    );
+    mainWindow.setSkipTaskbar(true);
+  } else {
+    mainWindow.setAlwaysOnTop(!!pin, 'screen-saver');
+    mainWindow.setSkipTaskbar(false);
+    mainWindow.setMinimumSize(940, 620);
+    mainWindow.setResizable(true);
+    if (shellBounds) mainWindow.setBounds(shellBounds, true);
+    shellBounds = null;
+  }
+});
 
 ipcMain.on('flow:behavior', (_e, behavior) => applyBehavior(behavior));
 

@@ -6,6 +6,24 @@ import { DEFAULT_SIDEBAR } from './nav';
  *  of every entity that the repository persists and migrations handle.
  *  ------------------------------------------------------------------ */
 
+/**
+ * Give an object schema the default its own children already describe.
+ *
+ * Spelled as a factory that parses `{}` rather than `.default({})`, because the
+ * two majors of zod disagree about what `ZodDefault` accepts: v3 takes the
+ * *input* type, v4 takes the *output* type, and an object whose fields all have
+ * defaults has an optional input but a fully-populated output. A factory that
+ * runs the schema is correct under both, and it can never drift from the field
+ * defaults the way a hand-written literal does.
+ */
+function filled<T extends z.ZodTypeAny>(schema: T): T {
+  /* The cast is the compatibility layer itself: `default` is generic over the
+     schema's output in v4 and over its input in v3, and the factory hands back
+     the parsed output either way. */
+  const defaulted = (schema as unknown as { default: (d: () => unknown) => unknown }).default(() => schema.parse({}));
+  return defaulted as T;
+}
+
 export const id = () => (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
   ? crypto.randomUUID()
   : Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -284,7 +302,7 @@ export const SoundLayerSchema = z.object({
   type: z.string(),
   volume: z.number().default(0.5),
   pan: z.number().default(0),
-  params: z.record(z.number()).default({}),
+  params: z.record(z.string(), z.number()).default({}),
   muted: z.boolean().default(false),
   solo: z.boolean().default(false),
 });
@@ -376,42 +394,42 @@ export const SidebarItemSchema = z.object({
 export type SidebarItem = z.infer<typeof SidebarItemSchema>;
 
 export const SettingsSchema = z.object({
-  theme: z.object({
+  theme: filled(z.object({
     mode: z.enum(['dark', 'light', 'system']).default('dark'),
     preset: z.string().default('midnight'),
     accent: z.string().default('#7c8cff'),
-    overrides: z.record(z.string()).default({}),
+    overrides: z.record(z.string(), z.string()).default({}),
     density: z.number().default(1),
     /** `sharp` zeroes every radius, including pills. `rounded` follows the slider. */
     corners: z.enum(['rounded', 'sharp']).default('rounded'),
     radius: z.number().default(16),
     blur: z.number().default(18),
-  }).default({}),
+  })),
   /** How much text the interface shows. `none` is an icon-only shell. */
-  ui: z.object({
+  ui: filled(z.object({
     labels: z.enum(['full', 'minimal', 'none']).default('full'),
     /** Contribution grids: `filled` draws a solid block that fills vertically
      *  by the share done that day; `stepped` is the older five-step ladder. */
     heatmap: z.enum(['filled', 'stepped']).default('filled'),
-  }).default({}),
-  immersive: z.object({
+  })),
+  immersive: filled(z.object({
     /** Colour the clock drifts toward as it runs out. */
     endColor: z.string().default('#ef4444'),
     /** Percentage of the block remaining where the drift begins. */
     endAt: z.number().default(25),
     /** Draw the progress as an arc instead of a segmented bar. */
     arc: z.boolean().default(true),
-  }).default({}),
+  })),
   /* Opt-in motion layer behind the interface. Off by default: the app ships
      quiet and the user turns atmosphere on in Settings, Appearance. */
-  backdrop: z.object({
+  backdrop: filled(z.object({
     effect: z.string().default('none'),
     intensity: z.number().default(0.55),
     speed: z.number().default(1),
     pixel: z.number().default(4),
     inFullscreen: z.boolean().default(true),
-  }).default({}),
-  typography: z.object({
+  })),
+  typography: filled(z.object({
     ui: z.string().default('Satoshi'),
     content: z.string().default('Sentient'),
     timer: z.string().default('Satoshi'),
@@ -422,39 +440,39 @@ export const SettingsSchema = z.object({
     weight: z.number().default(450),
     headingScale: z.number().default(1),
     customFonts: z.array(z.object({ name: z.string(), dataUrl: z.string() })).default([]),
-  }).default({}),
-  sidebar: z.object({
+  })),
+  sidebar: filled(z.object({
     mode: z.enum(['auto', 'always']).default('auto'),
     hideDelay: z.number().default(1200),
     width: z.number().default(236),
     iconsOnly: z.boolean().default(false),
     overlay: z.boolean().default(false),
     items: z.array(SidebarItemSchema).default(DEFAULT_SIDEBAR),
-  }).default({}),
-  notifications: z.object({
+  })),
+  notifications: filled(z.object({
     enabled: z.boolean().default(true),
-    quietHours: z.object({ enabled: z.boolean().default(false), from: z.string().default('22:00'), to: z.string().default('07:00') }).default({}),
+    quietHours: filled(z.object({ enabled: z.boolean().default(false), from: z.string().default('22:00'), to: z.string().default('07:00') })),
     sound: z.boolean().default(true),
     volume: z.number().default(0.6),
-    perType: z.record(z.boolean()).default({}),
+    perType: z.record(z.string(), z.boolean()).default({}),
     devNoteDismissed: z.boolean().default(false),
-  }).default({}),
-  behavior: z.object({
+  })),
+  behavior: filled(z.object({
     weekStart: z.number().default(1),
     closeToTray: z.boolean().default(true),
     minimizeToTray: z.boolean().default(false),
     launchAtStartup: z.boolean().default(false),
     reduceMotion: z.boolean().default(false),
     pinOnTop: z.boolean().default(false),
-    appLock: z.object({ enabled: z.boolean().default(false), pin: z.string().default('') }).default({}),
-    hotkeys: z.record(z.string()).default({
+    appLock: filled(z.object({ enabled: z.boolean().default(false), pin: z.string().default('') })),
+    hotkeys: z.record(z.string(), z.string()).default({
       quickAdd: 'CommandOrControl+Shift+Space',
       toggleTimer: 'CommandOrControl+Shift+P',
       toggleWindow: 'CommandOrControl+Shift+F',
       toggleSound: 'CommandOrControl+Shift+M',
       focusMode: 'CommandOrControl+Shift+D',
     }),
-  }).default({}),
+  })),
   enabledTools: z.array(z.string()).default([]),
   dashboardWidgets: z.array(z.string()).default([]),
   onboardingComplete: z.boolean().default(false),
@@ -485,7 +503,7 @@ export const DBSchema = z.object({
   focus: FocusEngineSchema.optional(),
   /** Marker for the removable demo dataset (see lib/demo.ts). */
   demo: z.object({ loadedAt: iso, count: z.number().default(0) }).optional(),
-  settings: SettingsSchema.default({}),
+  settings: filled(SettingsSchema),
 });
 export type DB = z.infer<typeof DBSchema>;
 export type CollectionKey = 'categories' | 'todos' | 'habits' | 'habitLogs' | 'goals' | 'subjects' | 'marks'

@@ -138,6 +138,58 @@ config names.
 | every collection deleted | boots, 0 page errors |
 | unparseable JSON | seeds, 0 page errors |
 
+## [1.10.1] - 2026-10-26
+
+### Fixed
+
+- **`npm run dist:win` (and therefore `npm run build`) failed with 24 type errors** on a fresh
+  install. Two separate causes, both invisible on the pinned local tree:
+  - **zod's `z.record`, `ZodDefault` and the two majors disagree.** A transitive bump to zod 4 in a
+    clean install turns `z.record(z.string())` into an error (v4 wants a key *and* a value type), and
+    `.default({})` into an error on every object whose fields all carry defaults (v3's `ZodDefault`
+    takes the input type, v4's takes the output type — and those objects have an optional input but a
+    populated output). `z.record(k, v)` is now spelled out everywhere, and object defaults go through
+    a small `filled(schema)` helper that runs the schema against `{}`. The same source now compiles on
+    zod 3.25 and on 4.6, verified against both.
+  - **`<HashRouter future={…}>`** was removed in react-router 7 and only exists on 6.28 — anything
+    outside that window fails to compile. The prop is gone; 6.30 already defaults to the behaviour it
+    asked for.
+- **Chart tooltips were the white elephant of the app.** Recharts draws a `#ccc` hover band and a
+  white bordered card, which on a dark surface is the loudest object on the page, and it *eases* the
+  card toward the pointer, so at speed the tooltip trails the cursor and never quite catches up.
+  `components/Chart.tsx` now owns the tooltip: a translucent surface card with a hairline inset edge,
+  a 7% accent wash as the bar cursor and a dashed accent rule as the line cursor, no border, no
+  arrow, `isAnimationActive={false}`. Measured on a 968 px bar chart: the card is painted **3–6 ms**
+  after the pointer moves and at rest **33–45 ms** later, which is one frame — snapping instead of
+  easing. Chart axes and grids moved to the same faint ink as the rest of the chrome, and data keys
+  are humanised (`pct` → `Grade`, `weightPct` → `Weight`). `evidence/x-chart-compare-0.png`,
+  `x-chart-trend-0.png`, `x-chart-light.png`.
+  Note for future charts: the `<Tooltip>` has to stay a *direct* child of the chart element — Recharts
+  finds it by inspecting its own children and silently ignores a wrapper component.
+
+### Changed
+
+- **Mini mode is a pocket clock, not a page about being small.** It was a 360 px card floating in a
+  full page, with a title, an opacity slider and a timer list — the same amount of interface the user
+  entered mini mode to get away from. It is now one 181 × 143 card: ring, digits, live phase and
+  percentage, the task it is running against, and four buttons. On the desktop build the *window*
+  shrinks to fit it — 268 × 176, frameless, skip-taskbar, parked in the top-right of the work area,
+  with the 940 × 620 minimum temporarily lifted and the user's previous bounds restored on the way
+  out (`ipcMain.on('flow:mini')`). In the browser preview the same widget renders inside the page.
+- **A pin.** The widget carries an always-on-top toggle (`Pin` / `PinOff`), which writes
+  `behavior.pinOnTop` so the choice survives a restart and matches Settings. `evidence/x-mini.png`,
+  `x-mini-pinned.png`.
+
+### Gates
+
+`npm run build` (tsc + vite) clean from a fresh `npm ci` · `vitest` **119/119** · `electron/main.cjs`
+and `preload.cjs` parse · dev and production 15-route sweeps `{"bad":[],"errorCount":0}` · production
+first paint to `h1` **450 ms**, dev **968 ms** · mini mode round trip (enter → pin → leave) with no
+console errors and `pinOnTop: true` persisted.
+`electron-builder` itself cannot run in this sandbox (it downloads platform binaries and needs a
+display), so `dist:win` was verified up to and including the step that was failing: the type-check
+and bundle.
+
 ## [1.10.0] - 2026-10-26
 
 ### Added

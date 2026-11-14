@@ -11,6 +11,8 @@ export type FlowBridge = {
   schedule: (json: string) => void;
   tray: (state: { timerLabel: string; running: boolean }) => void;
   behavior: (behavior: { closeToTray?: boolean; minimizeToTray?: boolean; pinOnTop?: boolean; hotkeys?: Record<string, string> }) => void;
+  /** Shrink the window to the floating clock and back again. */
+  mini: (on: boolean, pin?: boolean) => void;
   copy: (text: string) => void;
   exportFile: (name: string, content: string) => void;
   /** Subscribe to main-process actions; returns an unsubscribe function. */
@@ -35,6 +37,12 @@ export async function setLaunchAtStartup(enabled: boolean): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Desktop only: ask main to reshape the window for mini mode. The browser
+ *  build ignores it — the widget still renders, just inside the page. */
+export function setMiniWindow(on: boolean, pin = false) {
+  window.flow?.mini?.(on, pin);
 }
 
 export function winAction(action: 'minimize' | 'maximize' | 'close' | 'pin', value?: boolean) {

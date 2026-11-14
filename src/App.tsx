@@ -246,7 +246,11 @@ function AppBody() {
  *  both navigate, and router hooks only exist inside a <Router>. */
 export default function App() {
   return (
-    <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    /* No `future` flags: react-router 6.28 accepts them, 6.30 warns without
+       them and 7 removed the prop entirely, so asking for them is a build that
+       only works on one minor version. The defaults in 6.30 are already the v7
+       behaviour these flags asked for. */
+    <HashRouter>
       {/* The outermost net. A fault in the shell itself (a bad database, a
           missing setting) used to leave a blank window and nothing else; now
           it lands on the same panel the routes use, with the data still on
